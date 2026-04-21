@@ -4,7 +4,7 @@ import { MessageCircle } from 'lucide-react';
 
 const WhatsAppButton: React.FC = () => {
     const openWhatsApp = (): void => {
-        window.open('https://wa.me/244900000000?text=Olá! Gostaria de mais informações sobre os serviços da MALACA', '_blank');
+        window.open('https://wa.me/244949496553?text=Olá! Gostaria de mais informações sobre os serviços de ESPAÇO ESTÉTICO MALACA', '_blank');
     };
 
     return (

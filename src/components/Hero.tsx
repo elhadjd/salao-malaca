@@ -1,6 +1,6 @@
 // src/components/Hero.tsx
 import React from 'react';
-import { ChevronDown, Sparkles } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 const Hero: React.FC = () => {
     const scrollToServices = (): void => {

@@ -1,7 +1,5 @@
-/* src/index.css */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+
+@import "tailwindcss";
 
 @layer base {
   html {
@@ -65,16 +63,4 @@
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  @apply bg-gray-100;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-rose-400 rounded-full;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-rose-500;
 }

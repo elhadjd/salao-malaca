@@ -26,7 +26,7 @@ const Header: React.FC<HeaderProps> = ({ isScrolled }) => {
                 <div className="flex items-center space-x-2 cursor-pointer" onClick={() => scrollToSection('início')}>
                     <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-rose-500" />
                     <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-rose-500 to-amber-500 bg-clip-text text-transparent">
-                        MALACA
+                        ESPAÇO MALACA
                     </span>
                 </div>
 

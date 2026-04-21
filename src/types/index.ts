@@ -28,6 +28,7 @@ export interface GalleryImage {
 export interface ContactFormData {
   name: string;
   phone: string;
-  service: string;
+  serviceType: string;
   message: string;
+  email: string
 }
