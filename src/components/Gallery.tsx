@@ -1,37 +1,102 @@
 // src/components/Gallery.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { galleryImages } from '../data/servicesData';
+import { siteService } from '../api/site-service';
+import { normalizeMediaGroups } from '../api/site-content';
+import type { MediaGroup } from '../types';
 
-type Category = 'all' | 'hair' | 'nails' | 'braids' | 'makeup';
+const fallbackMediaGroups: MediaGroup[] = [
+    {
+        id: 'local-gallery',
+        title: 'Trabalhos em destaque',
+        description: 'Conheça alguns dos nossos trabalhos e inspire-se para sua próxima visita',
+        media: galleryImages.map((image) => ({
+            id: String(image.id),
+            title: image.title,
+            description: image.description,
+            url: image.src,
+            type: 'image',
+        })),
+    },
+];
+
+const entryKey = (groupId: string, mediaId: string, mediaIndex: number): string =>
+    `${groupId}-${mediaId}-${mediaIndex}`;
 
 const Gallery: React.FC = () => {
-    const [selectedCategory, setSelectedCategory] = useState<Category>('all');
-    const [selectedImage, setSelectedImage] = useState<number | null>(null);
+    const [mediaGroups, setMediaGroups] = useState<MediaGroup[]>([]);
+    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [error, setError] = useState<string | null>(null);
+    const [selectedMediaKey, setSelectedMediaKey] = useState<string | null>(null);
 
-    const categories: { value: Category; label: string }[] = [
-        { value: 'all', label: 'Todos' },
-        { value: 'hair', label: 'Cabelo' },
-        { value: 'nails', label: 'Unhas' },
-        { value: 'braids', label: 'Tranças' },
-        { value: 'makeup', label: 'Maquiagem' }
-    ];
+    useEffect(() => {
+        let isMounted = true;
 
-    const filteredImages = selectedCategory === 'all'
-        ? galleryImages
-        : galleryImages.filter(img => img.category === selectedCategory);
+        const loadMediaGroups = async (): Promise<void> => {
+            try {
+                setIsLoading(true);
+                setError(null);
 
-    const currentIndex = selectedImage !== null ? filteredImages.findIndex(img => img.id === selectedImage) : -1;
+                const response = await siteService.getMediaGroups();
+
+                if (!isMounted) {
+                    return;
+                }
+
+                if (!response.success) {
+                    throw new Error(response.message || 'Erro ao carregar mídias.');
+                }
+
+                setMediaGroups(normalizeMediaGroups(response.data));
+            } catch (err) {
+                if (!isMounted) {
+                    return;
+                }
+
+                console.error('Erro ao carregar mídias:', err);
+                setMediaGroups(fallbackMediaGroups);
+                setError('Não foi possível carregar as mídias da API. A mostrar dados locais temporariamente.');
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
+            }
+        };
+
+        loadMediaGroups();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const flatMedia = useMemo(
+        () =>
+            mediaGroups.flatMap((group, groupIndex) =>
+                group.media.map((media, mediaIndex) => ({
+                    group,
+                    media,
+                    key: entryKey(group.id, media.id, groupIndex + mediaIndex),
+                })),
+            ),
+        [mediaGroups],
+    );
+
+    const currentIndex = selectedMediaKey !== null
+        ? flatMedia.findIndex((entry) => entry.key === selectedMediaKey)
+        : -1;
+    const currentEntry = currentIndex >= 0 ? flatMedia[currentIndex] : null;
 
     const nextImage = (): void => {
-        if (currentIndex < filteredImages.length - 1) {
-            setSelectedImage(filteredImages[currentIndex + 1].id);
+        if (currentIndex >= 0 && currentIndex < flatMedia.length - 1) {
+            setSelectedMediaKey(flatMedia[currentIndex + 1].key);
         }
     };
 
     const prevImage = (): void => {
         if (currentIndex > 0) {
-            setSelectedImage(filteredImages[currentIndex - 1].id);
+            setSelectedMediaKey(flatMedia[currentIndex - 1].key);
         }
     };
 
@@ -45,52 +110,77 @@ const Gallery: React.FC = () => {
                     <p className="text-gray-600 text-sm sm:text-base max-w-2xl mx-auto">
                         Conheça alguns dos nossos trabalhos e inspire-se para sua próxima visita
                     </p>
+                    {error && (
+                        <p className="text-amber-600 text-xs sm:text-sm mt-3">
+                            {error}
+                        </p>
+                    )}
                 </div>
 
-                {/* Category Filters */}
-                <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8 sm:mb-12">
-                    {categories.map(cat => (
-                        <button
-                            key={cat.value}
-                            onClick={() => setSelectedCategory(cat.value)}
-                            className={`px-4 sm:px-6 py-2 rounded-full text-sm sm:text-base font-medium transition-all ${selectedCategory === cat.value
-                                    ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-lg'
-                                    : 'bg-white text-gray-600 hover:bg-gray-100'
-                                }`}
-                        >
-                            {cat.label}
-                        </button>
-                    ))}
-                </div>
+                {isLoading ? (
+                    <div className="text-center text-gray-600">A carregar mídias...</div>
+                ) : mediaGroups.length > 0 ? (
+                    <div className="space-y-10 sm:space-y-12">
+                        {mediaGroups.map((group, groupIndex) => (
+                            <div key={group.id}>
+                                <div className="mb-4 sm:mb-6">
+                                    <h3 className="text-2xl sm:text-3xl font-bold text-gray-800">{group.title}</h3>
+                                    {group.description && (
+                                        <p className="text-gray-600 text-sm sm:text-base mt-2">{group.description}</p>
+                                    )}
+                                </div>
 
-                {/* Gallery Grid */}
-                <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {filteredImages.map((image) => (
-                        <div
-                            key={image.id}
-                            onClick={() => setSelectedImage(image.id)}
-                            className="group relative overflow-hidden rounded-2xl shadow-lg cursor-pointer transform hover:scale-105 transition-all duration-300"
-                        >
-                            <img
-                                src={image.src}
-                                alt={image.title}
-                                className="w-full h-56 sm:h-64 object-cover group-hover:scale-110 transition-transform duration-500"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <div className="absolute bottom-0 left-0 right-0 p-4">
-                                    <h3 className="text-white font-semibold text-base sm:text-lg">{image.title}</h3>
-                                    <p className="text-gray-200 text-xs sm:text-sm">{image.description}</p>
+                                <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                                    {group.media.map((media, mediaIndex) => {
+                                        const key = entryKey(group.id, media.id, groupIndex + mediaIndex);
+
+                                        return (
+                                            <button
+                                                type="button"
+                                                key={key}
+                                                onClick={() => setSelectedMediaKey(key)}
+                                                className="group relative overflow-hidden rounded-2xl shadow-lg cursor-pointer transform hover:scale-105 transition-all duration-300 text-left"
+                                            >
+                                                {media.type === 'video' ? (
+                                                    <video
+                                                        src={media.url}
+                                                        poster={media.thumbnailUrl}
+                                                        className="w-full h-56 sm:h-64 object-cover group-hover:scale-110 transition-transform duration-500"
+                                                        muted
+                                                        playsInline
+                                                        preload="metadata"
+                                                    />
+                                                ) : (
+                                                    <img
+                                                        src={media.url}
+                                                        alt={media.title}
+                                                        className="w-full h-56 sm:h-64 object-cover group-hover:scale-110 transition-transform duration-500"
+                                                    />
+                                                )}
+                                                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                    <div className="absolute bottom-0 left-0 right-0 p-4">
+                                                        <h4 className="text-white font-semibold text-base sm:text-lg">{media.title}</h4>
+                                                        {media.description && (
+                                                            <p className="text-gray-200 text-xs sm:text-sm">{media.description}</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="text-center text-gray-600">Nenhuma mídia disponível no momento.</div>
+                )}
 
                 {/* Lightbox Modal */}
-                {selectedImage !== null && (
+                {selectedMediaKey !== null && currentEntry && (
                     <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 animate-fade-in">
                         <button
-                            onClick={() => setSelectedImage(null)}
+                            onClick={() => setSelectedMediaKey(null)}
                             className="absolute top-4 right-4 text-white hover:text-gray-300 transition-colors"
                         >
                             <X className="w-6 h-6 sm:w-8 sm:h-8" />
@@ -106,28 +196,40 @@ const Gallery: React.FC = () => {
                         </button>
 
                         <div className="max-w-4xl max-h-[90vh]">
-                            <img
-                                src={filteredImages[currentIndex].src}
-                                alt={filteredImages[currentIndex].title}
-                                className="max-w-full max-h-[80vh] object-contain rounded-lg"
-                            />
+                            {currentEntry.media.type === 'video' ? (
+                                <video
+                                    src={currentEntry.media.url}
+                                    poster={currentEntry.media.thumbnailUrl}
+                                    className="max-w-full max-h-[80vh] object-contain rounded-lg"
+                                    controls
+                                    autoPlay
+                                />
+                            ) : (
+                                <img
+                                    src={currentEntry.media.url}
+                                    alt={currentEntry.media.title}
+                                    className="max-w-full max-h-[80vh] object-contain rounded-lg"
+                                />
+                            )}
                             <div className="text-center mt-4">
-                                <h3 className="text-white text-lg sm:text-xl font-semibold">{filteredImages[currentIndex].title}</h3>
-                                <p className="text-gray-300 text-sm sm:text-base">{filteredImages[currentIndex].description}</p>
+                                <h3 className="text-white text-lg sm:text-xl font-semibold">{currentEntry.media.title}</h3>
+                                {currentEntry.media.description && (
+                                    <p className="text-gray-300 text-sm sm:text-base">{currentEntry.media.description}</p>
+                                )}
                             </div>
                         </div>
 
                         <button
                             onClick={nextImage}
-                            disabled={currentIndex === filteredImages.length - 1}
-                            className={`absolute right-4 text-white hover:text-gray-300 transition-colors ${currentIndex === filteredImages.length - 1 ? 'opacity-50 cursor-not-allowed' : ''
+                            disabled={currentIndex === flatMedia.length - 1}
+                            className={`absolute right-4 text-white hover:text-gray-300 transition-colors ${currentIndex === flatMedia.length - 1 ? 'opacity-50 cursor-not-allowed' : ''
                                 }`}
                         >
                             <ChevronRight className="w-8 h-8 sm:w-10 sm:h-10" />
                         </button>
 
                         <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm">
-                            {currentIndex + 1} / {filteredImages.length}
+                            {currentIndex + 1} / {flatMedia.length}
                         </div>
                     </div>
                 )}
