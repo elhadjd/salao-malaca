@@ -15,7 +15,7 @@ const unwrapList = (payload: unknown, keys: string[]): unknown[] => {
   }
 
   for (const key of keys) {
-    const value = payload[key];
+    const value: unknown = payload[key];
 
     if (Array.isArray(value)) {
       return value;
@@ -23,7 +23,7 @@ const unwrapList = (payload: unknown, keys: string[]): unknown[] => {
   }
 
   for (const key of ['data', 'result', 'payload', 'response']) {
-    const value = payload[key];
+    const value: unknown = payload[key];
 
     if (value !== payload) {
       const nestedList = unwrapList(value, keys);
