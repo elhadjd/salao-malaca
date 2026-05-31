@@ -1,6 +1,8 @@
 // src/components/Hero.tsx
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useSiteData } from '../contexts';
+import { API_BASE_URL } from '../api/config';
 
 const Hero: React.FC = () => {
     const scrollToServices = (): void => {
@@ -10,15 +12,25 @@ const Hero: React.FC = () => {
         }
     };
 
+    const { SiteData } = useSiteData()
+
     return (
         <section id="início" className="relative min-h-screen flex items-center justify-center overflow-hidden">
             {/* Background Image with Overlay */}
             <div className="absolute inset-0">
-                <img
-                    src="https://images.unsplash.com/photo-1560066984-138dadb4c035?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80"
-                    alt="Beauty Salon Background"
-                    className="w-full h-full object-cover"
-                />
+                {
+                    SiteData && SiteData?.banners && SiteData?.banners?.length > 0 ?
+                        <img
+                            src={`${API_BASE_URL}/${SiteData?.banners && SiteData?.banners[0].image}`}
+                            alt="Beauty Salon Background"
+                            className="w-full h-full object-cover"
+                        /> : <img
+                            src="https://images.unsplash.com/photo-1560066984-138dadb4c035?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80"
+                            alt="Beauty Salon Background"
+                            className="w-full h-full object-cover"
+                        />
+                }
+
                 <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40"></div>
             </div>
 

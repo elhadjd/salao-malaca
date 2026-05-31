@@ -10,14 +10,22 @@ import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsApp';
 import Services from './components/services';
 import Gallery from './components/Gallery';
+import { siteService } from './api/site-service';
+import { useSiteData } from './contexts';
+import { apiKey } from './api/config';
 
 const App: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
-
+  const { setSiteData } = useSiteData()
+  const getSiteData = (async () => {
+    const response = await siteService.getSite({ key: apiKey })
+    setSiteData(response.data)
+  })
   useEffect(() => {
     const handleScroll = (): void => {
       setIsScrolled(window.scrollY > 50);
     };
+    getSiteData()
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
