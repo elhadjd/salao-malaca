@@ -3,9 +3,9 @@
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from "axios";
 import axios from "axios";
 
-export const API_BASE_URL = 'https://admin.sisgesc.net';
+export const API_BASE_URL = import.meta.env.VITE_SITE_API_BASE_URL || 'https://admin.sisgesc.net';
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   data: T;
   message?: string;
   success: boolean;
