@@ -21,6 +21,7 @@ const App: React.FC = () => {
     const response = await siteService.getSite({ key: apiKey })
     setSiteData(response.data)
   })
+
   useEffect(() => {
     const handleScroll = (): void => {
       setIsScrolled(window.scrollY > 50);

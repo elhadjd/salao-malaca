@@ -1,3 +1,5 @@
+import type { PriceList } from "../components/HairServices";
+
 // src/types/index.ts
 export interface ServiceItem {
   name: string;
@@ -11,7 +13,56 @@ export interface ServiceItem {
   note?: string;
   description?: string;
 }
+export interface MediaAsset {
+    id: number;
+    site_media_group_id: number;
+    type: 'image' | 'video';
+    title: string;
+    description: string;
+    media_url: string;
+    thumbnail_url: string;
+    provider: string | null;
+    placement: string;
+    button_label: string | null;
+    button_url: string | null;
+    metadata: any;
+    sort_order: number;
+    is_featured: boolean;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+}
 
+export interface MediaGroup {
+    id: number;
+    name: string;
+    description: string;
+    placement: string;
+    sort_order: number;
+    is_active: boolean;
+    media_assets: MediaAsset[];
+    created_at: string;
+    updated_at: string;
+}
+export interface NailServicesProps {
+    priceLists?: PriceList[];
+    isLoading?: boolean;
+    error?: string | null;
+}
+
+export interface ServiceItem {
+    id: number;
+    name: string;
+    price?: number;
+    discount?: number;
+    currency: string;
+    minQuantity: number;
+    category: 'adult' | 'kids';
+    serviceType: 'manicure' | 'pedicure' | 'both';
+    isPremium?: boolean;
+    validUntil?: Date;
+    description?: string;
+}
 export interface ServiceCategory {
   title: string;
   items: ServiceItem[];
@@ -37,7 +88,7 @@ export interface MediaItem {
 }
 
 export interface MediaGroup {
-  id: string;
+  id: number;
   title: string;
   description: string;
   media: MediaItem[];
